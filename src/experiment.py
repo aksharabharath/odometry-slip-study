@@ -217,13 +217,8 @@ def print_summary_table(results):
         print(format_row(row))
 
 
-def plot_trajectory_comparison(results, output_path):
-    """Plot the four true paths and the shared encoder-only estimate."""
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
-    fig, ax = plt.subplots(figsize=(8, 7))
-
+def draw_trajectory_comparison(ax, results):
+    """Draw the four true paths and the shared encoder-only estimate on an axis."""
     for result, color in zip(results, TRUE_PATH_COLORS):
         true_x = [pose.x_m for pose in result.true_poses]
         true_y = [pose.y_m for pose in result.true_poses]
@@ -293,14 +288,137 @@ def plot_trajectory_comparison(results, output_path):
     ax.grid(True, alpha=0.3)
     ax.legend(loc="upper left", fontsize=9)
 
+
+# Colors for the two error curves in the error-vs-slip plot.
+POSITION_ERROR_COLOR = "tab:blue"
+HEADING_ERROR_COLOR = "tab:orange"
+
+
+def draw_error_vs_slip(ax_position, results):
+    """Draw final position and heading error against right-wheel slip on one axis.
+
+    Position error (cm) uses the left y-axis and heading error (deg) uses a
+    second y-axis on the right, so each curve keeps its own unit and color.
+    """
+    slip_percent = [result.metrics.slip_percent for result in results]
+    position_error_cm = [result.metrics.final_position_error_cm for result in results]
+    heading_error_deg = [result.metrics.final_heading_error_deg for result in results]
+
+    (position_line,) = ax_position.plot(
+        slip_percent,
+        position_error_cm,
+        color=POSITION_ERROR_COLOR,
+        marker="o",
+        markersize=7,
+        linewidth=2.0,
+        label="Final position error (cm, left axis)",
+    )
+
+    ax_position.set_xlabel("Right-wheel slip (%)")
+    ax_position.set_ylabel("Final position error (cm)", color=POSITION_ERROR_COLOR)
+    ax_position.tick_params(axis="y", colors=POSITION_ERROR_COLOR)
+    ax_position.spines["left"].set_color(POSITION_ERROR_COLOR)
+    ax_position.set_xlim(-1.5, max(slip_percent) + 2.5)
+    # The headroom above each curve leaves room for the value labels.
+    ax_position.set_ylim(0, 450)
+    ax_position.set_title("Final odometry error vs right-wheel slip")
+    ax_position.grid(True, alpha=0.3)
+
+    # Heading error has its own scale on the right. The limits keep the two
+    # curves apart so neither line hides the other.
+    ax_heading = ax_position.twinx()
+    (heading_line,) = ax_heading.plot(
+        slip_percent,
+        heading_error_deg,
+        color=HEADING_ERROR_COLOR,
+        marker="s",
+        markersize=7,
+        linewidth=2.0,
+        label="Final heading error (deg, right axis)",
+    )
+    ax_heading.set_ylabel("Final heading error (deg)", color=HEADING_ERROR_COLOR)
+    ax_heading.tick_params(axis="y", colors=HEADING_ERROR_COLOR)
+    ax_heading.spines["right"].set_color(HEADING_ERROR_COLOR)
+    ax_heading.set_ylim(0, 250)
+
+    # Label each point with its value. The zero-slip trial sits at the origin
+    # for both curves, so it needs no extra label.
+    for slip, position_error in zip(slip_percent, position_error_cm):
+        if position_error > 0:
+            ax_position.annotate(
+                f"{position_error:.1f}",
+                xy=(slip, position_error),
+                xytext=(0, 11),
+                textcoords="offset points",
+                ha="center",
+                color=POSITION_ERROR_COLOR,
+                fontsize=9,
+            )
+    for slip, heading_error in zip(slip_percent, heading_error_deg):
+        if heading_error > 0:
+            ax_heading.annotate(
+                f"{heading_error:.1f}\N{DEGREE SIGN}",
+                xy=(slip, heading_error),
+                xytext=(0, -13),
+                textcoords="offset points",
+                ha="center",
+                va="top",
+                color=HEADING_ERROR_COLOR,
+                fontsize=9,
+            )
+
+    ax_position.legend(
+        handles=[position_line, heading_line],
+        loc="upper left",
+        fontsize=9,
+    )
+
+
+def plot_trajectory_comparison(results, output_path):
+    """Save the figure with the four true paths and the shared estimate."""
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, ax = plt.subplots(figsize=(8, 7))
+    draw_trajectory_comparison(ax, results)
     fig.tight_layout()
     fig.savefig(output_path, dpi=150)
     plt.close(fig)
     return output_path
 
 
+def plot_error_vs_slip(results, output_path):
+    """Save the figure with the final position and heading errors against slip."""
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, ax_position = plt.subplots(figsize=(8, 6))
+    draw_error_vs_slip(ax_position, results)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150)
+    plt.close(fig)
+    return output_path
+
+
+def plot_combined(results, output_path):
+    """Save one combined figure with the path comparison and the error plots."""
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, (ax_trajectory, ax_error) = plt.subplots(
+        1, 2, figsize=(16, 7), gridspec_kw={"width_ratios": [1.05, 1]}
+    )
+    draw_trajectory_comparison(ax_trajectory, results)
+    draw_error_vs_slip(ax_error, results)
+    fig.suptitle("Odometry slip study: true paths and final errors", fontsize=15)
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
+    fig.savefig(output_path, dpi=150)
+    plt.close(fig)
+    return output_path
+
+
 def main(argv=None):
-    """Run all four trials, save the CSV and trajectory plot, and print a summary."""
+    """Run all four trials, save the CSV and three figures, and print a summary."""
     parser = argparse.ArgumentParser(
         description="Run the four right-wheel traction trials and save the results."
     )
@@ -308,21 +426,30 @@ def main(argv=None):
         "--results-dir",
         type=Path,
         default=DEFAULT_RESULTS_DIR,
-        help="Folder where results.csv is saved (default: the repo's results folder).",
+        help=(
+            "Folder where results.csv and the figures are saved "
+            "(default: the repo's results folder)."
+        ),
     )
     args = parser.parse_args(argv)
 
     results = [run_trial(traction) for traction in TRACTION_LEVELS]
     csv_path = write_results_csv(results, args.results_dir / "results.csv")
-    plot_path = plot_trajectory_comparison(
+    trajectory_path = plot_trajectory_comparison(
         results, args.results_dir / "trajectory_comparison.png"
     )
+    error_plot_path = plot_error_vs_slip(
+        results, args.results_dir / "error_vs_slip.png"
+    )
+    combined_path = plot_combined(results, args.results_dir / "plots.png")
 
     print("Odometry slip study summary")
     print_summary_table(results)
     print()
     print(f"Saved results to {csv_path}")
-    print(f"Saved trajectory comparison plot to {plot_path}")
+    print(f"Saved trajectory comparison plot to {trajectory_path}")
+    print(f"Saved error vs slip plot to {error_plot_path}")
+    print(f"Saved combined plots figure to {combined_path}")
     return 0
 
 

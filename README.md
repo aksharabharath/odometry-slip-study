@@ -39,6 +39,16 @@ Each row is one trial, and the columns give the right-wheel traction and the mat
 
 The figure shows the single dashed encoder-only estimate against the four true paths as right-wheel traction drops from 100% to 80%.
 
+The final errors from the table are also plotted against right-wheel slip:
+
+![Final position error in centimeters and final heading error in degrees against right-wheel slip](results/error_vs_slip.png)
+
+The blue curve shows the final position error on the left axis, in centimeters, and the orange curve shows the final heading error on the right axis, in degrees. Both grow as the right wheel slips more.
+
+![Combined figure with the path comparison and the error plots](results/plots.png)
+
+The combined figure puts the path comparison and the error plot side by side.
+
 ## What is still to come
 
 - A fixed path: drive straight for 2 m, turn left 90 degrees, drive straight for 2 m, and turn left 90 degrees again.
