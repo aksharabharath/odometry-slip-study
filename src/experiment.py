@@ -3,8 +3,19 @@
 import argparse
 import csv
 import math
+import os
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+
+# Keep Matplotlib's cache in a writable temporary folder.
+os.environ.setdefault(
+    "MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "odometry-slip-matplotlib-cache")
+)
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 from src.odometry import encoder_reading_for_step, integrate_encoder_odometry
 from src.robot_model import (
@@ -17,6 +28,9 @@ from src.robot_model import (
 
 # The right-wheel traction values to test, from no slip down to heavy slip.
 TRACTION_LEVELS = (1.0, 0.95, 0.90, 0.80)
+
+# Colors for the four true paths, in the same order as TRACTION_LEVELS.
+TRUE_PATH_COLORS = ("tab:blue", "tab:orange", "tab:green", "tab:red")
 
 
 @dataclass
@@ -203,10 +217,92 @@ def print_summary_table(results):
         print(format_row(row))
 
 
+def plot_trajectory_comparison(results, output_path):
+    """Plot the four true paths and the shared encoder-only estimate."""
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, ax = plt.subplots(figsize=(8, 7))
+
+    for result, color in zip(results, TRUE_PATH_COLORS):
+        true_x = [pose.x_m for pose in result.true_poses]
+        true_y = [pose.y_m for pose in result.true_poses]
+        traction_percent = result.traction * 100.0
+        ax.plot(
+            true_x,
+            true_y,
+            color=color,
+            linewidth=1.8,
+            label=f"True path ({traction_percent:.0f}% traction)",
+        )
+
+    # The encoder readings do not depend on traction, so the estimate is the
+    # same in every trial. Plot it once instead of four identical lines.
+    estimated_poses = results[0].estimated_poses
+    estimated_x = [pose.x_m for pose in estimated_poses]
+    estimated_y = [pose.y_m for pose in estimated_poses]
+    ax.plot(
+        estimated_x,
+        estimated_y,
+        color="black",
+        linestyle="--",
+        linewidth=2.2,
+        label="Encoder-only estimate (all trials)",
+    )
+
+    # Add a short label to each final endpoint. The 100% path and the estimate
+    # finish at the same point, so their labels are offset in opposite directions.
+    endpoint_offsets = ((14, 10), (12, 8), (12, -14), (10, -16))
+    for result, color, offset in zip(results, TRUE_PATH_COLORS, endpoint_offsets):
+        endpoint = result.true_poses[-1]
+        traction_percent = result.traction * 100.0
+        ax.annotate(
+            f"End ({traction_percent:.0f}%)",
+            xy=(endpoint.x_m, endpoint.y_m),
+            xytext=offset,
+            textcoords="offset points",
+            color=color,
+            fontsize=9,
+            fontweight="bold",
+            arrowprops=dict(arrowstyle="-", color=color, linewidth=0.8),
+        )
+
+    estimated_end = estimated_poses[-1]
+    ax.annotate(
+        "Estimate end",
+        xy=(estimated_end.x_m, estimated_end.y_m),
+        xytext=(14, -18),
+        textcoords="offset points",
+        color="black",
+        fontsize=9,
+        fontweight="bold",
+        arrowprops=dict(arrowstyle="-", color="black", linewidth=0.8),
+    )
+
+    all_poses = [pose for result in results for pose in result.true_poses]
+    all_poses.extend(estimated_poses)
+    ax.set_xlim(-0.25, max(pose.x_m for pose in all_poses) + 0.8)
+    ax.set_ylim(
+        min(pose.y_m for pose in all_poses) - 0.45,
+        max(pose.y_m for pose in all_poses) + 0.45,
+    )
+    ax.set_aspect("equal", adjustable="box")
+    ax.set_xlabel("x (m)")
+    ax.set_ylabel("y (m)")
+    ax.set_title("True and encoder-estimated robot paths")
+    ax.grid(True, alpha=0.3)
+    ax.legend(loc="upper left", fontsize=9)
+
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150)
+    plt.close(fig)
+    return output_path
+
+
 def main(argv=None):
-    """Run all four trials, save the results CSV, and print a summary table."""
+    """Run all four trials, save the CSV and trajectory plot, and print a summary."""
     parser = argparse.ArgumentParser(
-        description="Run the four right-wheel traction trials and save a results CSV."
+        description="Run the four right-wheel traction trials and save the results."
     )
     parser.add_argument(
         "--results-dir",
@@ -218,11 +314,15 @@ def main(argv=None):
 
     results = [run_trial(traction) for traction in TRACTION_LEVELS]
     csv_path = write_results_csv(results, args.results_dir / "results.csv")
+    plot_path = plot_trajectory_comparison(
+        results, args.results_dir / "trajectory_comparison.png"
+    )
 
     print("Odometry slip study summary")
     print_summary_table(results)
     print()
     print(f"Saved results to {csv_path}")
+    print(f"Saved trajectory comparison plot to {plot_path}")
     return 0
 
 

@@ -35,6 +35,10 @@ Running `python3 -m src.experiment` runs all four traction trials and saves this
 
 Each row is one trial, and the columns give the right-wheel traction and the matching slip, the final and maximum position errors in centimeters and heading errors in degrees, the final position error as a percentage of the true center path length, and how far the robot's center actually traveled.
 
+![True and encoder-estimated paths for the four traction trials](results/trajectory_comparison.png)
+
+The figure shows the single dashed encoder-only estimate against the four true paths as right-wheel traction drops from 100% to 80%.
+
 ## What is still to come
 
 - A fixed path: drive straight for 2 m, turn left 90 degrees, drive straight for 2 m, and turn left 90 degrees again.
