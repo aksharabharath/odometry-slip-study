@@ -18,6 +18,8 @@ I am building the project one small step at a time, and this README will grow wi
 
 `encoder_reading_for_step(...)` and `integrate_encoder_odometry(...)` in `src/odometry.py` now estimate the pose from encoder readings. The encoders measure wheel rotation, not ground travel, so odometry assumes there is no slip and the estimate does not use traction.
 
+`run_trial(...)` in `src/experiment.py` now runs the fixed path for four right-wheel traction trials: 100%, 95%, 90%, and 80%. Each trial compares the real path, where the right wheel slips, with the same encoder-only estimate, which assumes no slip.
+
 ## What is still to come
 
 - A fixed path: drive straight for 2 m, turn left 90 degrees, drive straight for 2 m, and turn left 90 degrees again.
