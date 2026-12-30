@@ -6,6 +6,8 @@ My main question is: **If the right drive wheel loses some traction, how far off
 
 I am building the project one small step at a time, and this README will grow with each step.
 
+The full write-up of the question, model, results, limitations, and next tests is in [report.md](report.md).
+
 ## What is built so far
 
 - The robot settings and `Pose` class are in `src/robot_model.py`.

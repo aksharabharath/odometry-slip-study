@@ -17,7 +17,7 @@ I split this project into 15 small commits. Each commit has one main job so I ca
 | 11 | Plot true and estimated paths | `results/trajectory_comparison.png`, `README.md` | Done |
 | 12 | Add error plots | `results/error_vs_slip.png`, `results/plots.png`, `README.md` | Done |
 | 13 | Finish the project README | `README.md` | Not started |
-| 14 | Write the project report | `report.md`, `README.md` | Not started |
+| 14 | Write the project report | `report.md`, `README.md` | Done |
 | 15 | Run final checks | all files | Not started |
 
 ## Experiment reminders
