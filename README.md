@@ -141,18 +141,12 @@ The blue curve shows the final position error on the left axis, in centimeters, 
 - **Only the right wheel slips.** The left wheel is always perfect.
 - **The encoders are perfect.** They report the exact rotation of each wheel, with no noise, no rounding, and no missed counts. Real encoders would add some error of their own.
 - **There is no other sensor.** No gyroscope, IMU, camera, or GPS is used, so nothing ever corrects the estimate and the error only grows.
-- **Everything is deterministic.** There is no randomness, so the same run gives the same numbers every time.
-- **The path is short.** It has 448 steps (8.96 s), two straights, and two turns. A longer path or a different shape would give different numbers.
-- **Only four traction levels are tested:** 100%, 95%, 90%, and 80%.
-- **Heading error is wrapped to between -180 and 180 degrees.** The largest heading error here is 170.789 degrees, so none of these results are cut off by the wrap. With more slip, a wrapped heading error could make the drift look smaller than it really is.
 
 ## Next tests
 
 - Add random noise to the encoder readings and see how much extra error it causes on top of the slip.
 - Add a gyroscope or IMU that measures how fast the robot is turning, and fuse it with the wheel odometry to see if it fixes the heading error.
 - Make the slip depend on speed or on turning, or let it change randomly from step to step, instead of using one fixed fraction.
-- Test left-wheel slip, and test both wheels slipping by the same amount. My guess is that with both wheels slipping equally the robot would still drive straight but fall short, with almost no heading error.
-- Try more traction levels, like 85%, 70%, or 50%, and a longer path with more turns, to see how the error grows.
 - Try a curved path, or drive the same path backward, to see if the direction changes the size of the error.
 - Build a small real robot with wheel encoders and run the same path on a smooth floor and on a slippery surface, then compare the real error with the simulation.
 
