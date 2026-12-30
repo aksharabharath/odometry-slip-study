@@ -16,6 +16,8 @@ I am building the project one small step at a time, and this README will grow wi
 
 `ground_truth_step(...)` in `src/robot_model.py` now moves the robot one step with right-wheel slip. The left wheel stays ideal, and the right wheel's ground travel is its rotation distance multiplied by traction.
 
+`encoder_reading_for_step(...)` and `integrate_encoder_odometry(...)` in `src/odometry.py` now estimate the pose from encoder readings. The encoders measure wheel rotation, not ground travel, so odometry assumes there is no slip and the estimate does not use traction.
+
 ## What is still to come
 
 - A fixed path: drive straight for 2 m, turn left 90 degrees, drive straight for 2 m, and turn left 90 degrees again.
