@@ -22,6 +22,19 @@ I am building the project one small step at a time, and this README will grow wi
 
 `TrialMetrics` in `src/experiment.py` now records the error summary for each trial. Final position error is the straight-line distance between the true and estimated poses at the end, in centimeters, while maximum position error is the largest distance at any step. Final heading error is the absolute wrapped heading difference at the end, in degrees, while maximum heading error is the largest heading difference at any step. Final position error as a percent of the true center path length compares the final position error with the distance the robot's center actually traveled.
 
+## Results
+
+Running `python3 -m src.experiment` runs all four traction trials and saves this table to `results/results.csv`:
+
+| Traction (%) | Slip (%) | Final position error (cm) | Final heading error (deg) | Max position error (cm) | Max heading error (deg) | Final position error (% of path) | True path length (m) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 4.0 |
+| 95.0 | 5.0 | 112.351 | 42.697 | 112.351 | 42.697 | 28.721 | 3.912 |
+| 90.0 | 10.0 | 222.467 | 85.394 | 222.467 | 85.394 | 58.183 | 3.824 |
+| 80.0 | 20.0 | 398.838 | 170.789 | 400.259 | 170.789 | 109.357 | 3.647 |
+
+Each row is one trial, and the columns give the right-wheel traction and the matching slip, the final and maximum position errors in centimeters and heading errors in degrees, the final position error as a percentage of the true center path length, and how far the robot's center actually traveled.
+
 ## What is still to come
 
 - A fixed path: drive straight for 2 m, turn left 90 degrees, drive straight for 2 m, and turn left 90 degrees again.

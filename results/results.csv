@@ -1,0 +1,5 @@
+traction_percent,slip_percent,final_position_error_cm,final_heading_error_deg,max_position_error_cm,max_heading_error_deg,final_position_error_percent_of_path,total_true_path_length_m
+100.0,0.0,0.0,0.0,0.0,0.0,0.0,4.0
+95.0,5.0,112.351,42.697,112.351,42.697,28.721,3.912
+90.0,10.0,222.467,85.394,222.467,85.394,58.183,3.824
+80.0,20.0,398.838,170.789,400.259,170.789,109.357,3.647

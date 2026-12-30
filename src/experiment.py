@@ -1,7 +1,10 @@
 """Run the four right-wheel traction trials for the odometry slip study."""
 
+import argparse
+import csv
 import math
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from src.odometry import encoder_reading_for_step, integrate_encoder_odometry
 from src.robot_model import (
@@ -121,3 +124,107 @@ def run_trial(right_wheel_traction, config=None):
         total_true_path_length_m=total_true_distance_m,
     )
     return result
+
+
+# The columns written to results.csv, in the same order every time.
+CSV_COLUMNS = (
+    "traction_percent",
+    "slip_percent",
+    "final_position_error_cm",
+    "final_heading_error_deg",
+    "max_position_error_cm",
+    "max_heading_error_deg",
+    "final_position_error_percent_of_path",
+    "total_true_path_length_m",
+)
+
+# The summary values are rounded to this many decimal places in the CSV so the
+# file stays easy to read. Three places is plenty for centimeters and degrees.
+CSV_DECIMAL_PLACES = 3
+
+# The repo's results folder, found from this file so it works from any folder.
+DEFAULT_RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
+
+
+def write_results_csv(results, output_path):
+    """Write one row of summary values per trial to a CSV file."""
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with output_path.open("w", newline="") as csv_file:
+        writer = csv.writer(csv_file)
+        writer.writerow(CSV_COLUMNS)
+        for result in results:
+            metrics = result.metrics
+            writer.writerow(
+                round(getattr(metrics, column), CSV_DECIMAL_PLACES)
+                for column in CSV_COLUMNS
+            )
+
+    return output_path
+
+
+def print_summary_table(results):
+    """Print the main error values for each trial as a simple text table."""
+    headers = (
+        "Traction (%)",
+        "Slip (%)",
+        "Final pos error (cm)",
+        "Max pos error (cm)",
+        "Final heading error (deg)",
+        "Max heading error (deg)",
+    )
+
+    rows = []
+    for result in results:
+        metrics = result.metrics
+        rows.append(
+            (
+                f"{metrics.traction_percent:.0f}",
+                f"{metrics.slip_percent:.0f}",
+                f"{metrics.final_position_error_cm:.2f}",
+                f"{metrics.max_position_error_cm:.2f}",
+                f"{metrics.final_heading_error_deg:.2f}",
+                f"{metrics.max_heading_error_deg:.2f}",
+            )
+        )
+
+    widths = [len(header) for header in headers]
+    for row in rows:
+        for index, cell in enumerate(row):
+            widths[index] = max(widths[index], len(cell))
+
+    def format_row(cells):
+        return "  ".join(cell.rjust(width) for cell, width in zip(cells, widths))
+
+    print(format_row(headers))
+    print("  ".join("-" * width for width in widths))
+    for row in rows:
+        print(format_row(row))
+
+
+def main(argv=None):
+    """Run all four trials, save the results CSV, and print a summary table."""
+    parser = argparse.ArgumentParser(
+        description="Run the four right-wheel traction trials and save a results CSV."
+    )
+    parser.add_argument(
+        "--results-dir",
+        type=Path,
+        default=DEFAULT_RESULTS_DIR,
+        help="Folder where results.csv is saved (default: the repo's results folder).",
+    )
+    args = parser.parse_args(argv)
+
+    results = [run_trial(traction) for traction in TRACTION_LEVELS]
+    csv_path = write_results_csv(results, args.results_dir / "results.csv")
+
+    print("Odometry slip study summary")
+    print_summary_table(results)
+    print()
+    print(f"Saved results to {csv_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
