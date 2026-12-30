@@ -35,3 +35,30 @@ class Pose:
 def wrap_angle(angle_rad):
     """Keep an angle between -pi and pi."""
     return (angle_rad + math.pi) % (2 * math.pi) - math.pi
+
+
+def integrate_wheel_displacements(
+    pose, left_wheel_distance_m, right_wheel_distance_m, wheelbase_m
+):
+    """Return the new pose after one differential-drive motion step."""
+    if wheelbase_m <= 0:
+        raise ValueError("wheelbase_m must be positive")
+
+    ds = (left_wheel_distance_m + right_wheel_distance_m) / 2
+    dtheta = (right_wheel_distance_m - left_wheel_distance_m) / wheelbase_m
+
+    if abs(dtheta) < 1e-12:
+        x_m = pose.x_m + ds * math.cos(pose.heading_rad)
+        y_m = pose.y_m + ds * math.sin(pose.heading_rad)
+    else:
+        radius = ds / dtheta
+        middle_heading = pose.heading_rad + dtheta / 2
+        chord = 2 * radius * math.sin(dtheta / 2)
+        x_m = pose.x_m + chord * math.cos(middle_heading)
+        y_m = pose.y_m + chord * math.sin(middle_heading)
+
+    return Pose(
+        x_m=x_m,
+        y_m=y_m,
+        heading_rad=wrap_angle(pose.heading_rad + dtheta),
+    )

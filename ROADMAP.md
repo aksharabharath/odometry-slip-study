@@ -7,7 +7,7 @@ I split this project into 15 small commits. Each commit has one main job so I ca
 | 01 | Set up the repository and project plan | `README.md`, `ROADMAP.md`, `.gitignore` | Done |
 | 02 | Add project dependencies and source folder | `requirements.txt`, `src/__init__.py` | Done |
 | 03 | Add robot settings and pose class | `src/robot_model.py` | Done |
-| 04 | Add differential-drive motion calculation | `src/robot_model.py` | Not started |
+| 04 | Add differential-drive motion calculation | `src/robot_model.py` | Done |
 | 05 | Add the straight-and-turn path | `src/robot_model.py` | Not started |
 | 06 | Add the right-wheel slip model | `src/robot_model.py` | Not started |
 | 07 | Add encoder-only odometry | `src/odometry.py` | Not started |
