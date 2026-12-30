@@ -75,6 +75,26 @@ class MotionPhase:
     dt_s: float
 
 
+def ground_truth_step(pose, phase, config, right_wheel_traction):
+    """Move one step using right-wheel traction and return (new pose, distance)."""
+    if not 0 <= right_wheel_traction <= 1:
+        raise ValueError("right_wheel_traction must be between 0 and 1")
+
+    left_angular_speed = phase.left_speed_mps / config.wheel_radius_m
+    right_angular_speed = phase.right_speed_mps / config.wheel_radius_m
+
+    left_ground_travel = left_angular_speed * config.wheel_radius_m * phase.dt_s
+    right_rotation_travel = right_angular_speed * config.wheel_radius_m * phase.dt_s
+    right_ground_travel = right_rotation_travel * right_wheel_traction
+
+    new_pose = integrate_wheel_displacements(
+        pose, left_ground_travel, right_ground_travel, config.wheelbase_m
+    )
+    distance_moved = abs((left_ground_travel + right_ground_travel) / 2)
+
+    return new_pose, distance_moved
+
+
 def build_fixed_path(config=None):
     """Build the four-part path: straight, left turn, straight, left turn."""
     if config is None:

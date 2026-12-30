@@ -9,7 +9,7 @@ I split this project into 15 small commits. Each commit has one main job so I ca
 | 03 | Add robot settings and pose class | `src/robot_model.py` | Done |
 | 04 | Add differential-drive motion calculation | `src/robot_model.py` | Done |
 | 05 | Add the straight-and-turn path | `src/robot_model.py`, `README.md` | Done |
-| 06 | Add the right-wheel slip model | `src/robot_model.py`, `README.md` | Not started |
+| 06 | Add the right-wheel slip model | `src/robot_model.py`, `README.md` | Done |
 | 07 | Add encoder-only odometry | `src/odometry.py`, `README.md` | Not started |
 | 08 | Run all four traction trials | `src/experiment.py`, `README.md` | Not started |
 | 09 | Calculate pose errors | `src/experiment.py`, `README.md` | Not started |

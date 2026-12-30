@@ -14,6 +14,8 @@ I am building the project one small step at a time, and this README will grow wi
 
 `build_fixed_path(...)` in `src/robot_model.py` now sets up the whole path: drive straight for 2 m, turn left 90 degrees, drive straight for 2 m, and turn left 90 degrees again. The robot uses a wheel radius of 0.05 m, a wheelbase of 0.30 m, and 0.02 s steps, so each straight takes 200 steps at 0.50 m/s and each turn takes 24 steps.
 
+`ground_truth_step(...)` in `src/robot_model.py` now moves the robot one step with right-wheel slip. The left wheel stays ideal, and the right wheel's ground travel is its rotation distance multiplied by traction.
+
 ## What is still to come
 
 - A fixed path: drive straight for 2 m, turn left 90 degrees, drive straight for 2 m, and turn left 90 degrees again.
