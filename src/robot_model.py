@@ -62,3 +62,54 @@ def integrate_wheel_displacements(
         y_m=y_m,
         heading_rad=wrap_angle(pose.heading_rad + dtheta),
     )
+
+
+@dataclass
+class MotionPhase:
+    """One part of the path, driven at constant left and right wheel speeds."""
+
+    name: str
+    left_speed_mps: float
+    right_speed_mps: float
+    steps: int
+    dt_s: float
+
+
+def build_fixed_path(config=None):
+    """Build the four-part path: straight, left turn, straight, left turn."""
+    if config is None:
+        config = RobotConfig()
+
+    straight_steps = round(
+        config.straight_distance_m / (config.straight_speed_mps * config.dt_s)
+    )
+    if not math.isclose(
+        straight_steps * config.straight_speed_mps * config.dt_s,
+        config.straight_distance_m,
+    ):
+        raise ValueError("straight_distance_m must fit a whole number of steps")
+
+    # During a turn the wheels spin in opposite directions at the same speed.
+    # This speed makes the turn add up to turn_angle_rad over turn_steps.
+    turn_speed_mps = (
+        config.turn_angle_rad
+        * config.wheelbase_m
+        / (2 * config.turn_steps * config.dt_s)
+    )
+
+    straight = MotionPhase(
+        name="straight",
+        left_speed_mps=config.straight_speed_mps,
+        right_speed_mps=config.straight_speed_mps,
+        steps=straight_steps,
+        dt_s=config.dt_s,
+    )
+    left_turn = MotionPhase(
+        name="left_turn",
+        left_speed_mps=-turn_speed_mps,
+        right_speed_mps=turn_speed_mps,
+        steps=config.turn_steps,
+        dt_s=config.dt_s,
+    )
+
+    return [straight, left_turn, straight, left_turn]
