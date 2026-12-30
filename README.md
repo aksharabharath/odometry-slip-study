@@ -8,6 +8,8 @@ The short answer is: a lot, even when the slip is small. With 5% slip on the rig
 
 I split the project into 15 small steps. The plan and the status of each step are in [ROADMAP.md](ROADMAP.md).
 
+The project is complete now. I ran the final checks and they all passed: `python3 -m src.experiment` rebuilds `results/results.csv` and all three figures, and the numbers in this README and in [report.md](report.md) match the CSV.
+
 ## The robot and the fixed setup
 
 | Setting | Value |
