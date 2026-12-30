@@ -20,6 +20,8 @@ I am building the project one small step at a time, and this README will grow wi
 
 `run_trial(...)` in `src/experiment.py` now runs the fixed path for four right-wheel traction trials: 100%, 95%, 90%, and 80%. Each trial compares the real path, where the right wheel slips, with the same encoder-only estimate, which assumes no slip.
 
+`TrialMetrics` in `src/experiment.py` now records the error summary for each trial. Final position error is the straight-line distance between the true and estimated poses at the end, in centimeters, while maximum position error is the largest distance at any step. Final heading error is the absolute wrapped heading difference at the end, in degrees, while maximum heading error is the largest heading difference at any step. Final position error as a percent of the true center path length compares the final position error with the distance the robot's center actually traveled.
+
 ## What is still to come
 
 - A fixed path: drive straight for 2 m, turn left 90 degrees, drive straight for 2 m, and turn left 90 degrees again.

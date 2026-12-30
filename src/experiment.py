@@ -17,6 +17,20 @@ TRACTION_LEVELS = (1.0, 0.95, 0.90, 0.80)
 
 
 @dataclass
+class TrialMetrics:
+    """The summary error values for one traction trial."""
+
+    traction_percent: float = 100.0
+    slip_percent: float = 0.0
+    final_position_error_cm: float = 0.0
+    final_heading_error_deg: float = 0.0
+    max_position_error_cm: float = 0.0
+    max_heading_error_deg: float = 0.0
+    final_position_error_percent_of_path: float = 0.0
+    total_true_path_length_m: float = 0.0
+
+
+@dataclass
 class TrialResult:
     """The recorded values from one traction trial."""
 
@@ -27,6 +41,7 @@ class TrialResult:
     position_errors_m: list[float] = field(default_factory=list)
     heading_errors_rad: list[float] = field(default_factory=list)
     total_true_distance_m: float = 0.0
+    metrics: TrialMetrics = field(default_factory=TrialMetrics)
 
 
 def position_error_m(true_pose, estimated_pose):
@@ -85,4 +100,24 @@ def run_trial(right_wheel_traction, config=None):
             result.heading_errors_rad.append(heading_error_rad(true_pose, estimated_pose))
 
     result.total_true_distance_m = total_true_distance_m
+
+    traction_percent = right_wheel_traction * 100.0
+    final_position_error_m = result.position_errors_m[-1]
+    if total_true_distance_m > 0:
+        final_position_error_percent = (
+            final_position_error_m / total_true_distance_m * 100.0
+        )
+    else:
+        final_position_error_percent = 0.0
+
+    result.metrics = TrialMetrics(
+        traction_percent=traction_percent,
+        slip_percent=100.0 - traction_percent,
+        final_position_error_cm=final_position_error_m * 100.0,
+        final_heading_error_deg=math.degrees(result.heading_errors_rad[-1]),
+        max_position_error_cm=max(result.position_errors_m) * 100.0,
+        max_heading_error_deg=math.degrees(max(result.heading_errors_rad)),
+        final_position_error_percent_of_path=final_position_error_percent,
+        total_true_path_length_m=total_true_distance_m,
+    )
     return result
